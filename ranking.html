@@ -1,0 +1,564 @@
+{% extends "base.html" %}
+
+{% block title %}Ranking Risku - Maternal Risk AI{% endblock %}
+
+{% block page_title %}Ranking Risku Isin-rua{% endblock %}
+{% block subtitle %}Lista ranking pasiente tuir nivel risku no probabilitas predisaun{% endblock %}
+
+{% block content %}
+{% set rows = ranking_data|default([]) %}
+
+<style>
+    .ranking-wrapper {
+        background: linear-gradient(135deg, #6e5bd6 0%, #7c55b8 100%);
+        border-radius: 18px;
+        padding: 22px;
+        box-shadow: 0 12px 28px rgba(80, 67, 150, 0.20);
+    }
+
+    .ranking-title-card {
+        background: #ffffff;
+        border-radius: 13px;
+        padding: 18px 22px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .ranking-title-card h3 {
+        margin: 0;
+        color: #152238;
+        font-size: 24px;
+        font-weight: 800;
+    }
+
+    .ranking-time {
+        color: #6b7280;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .ranking-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+    }
+
+    .ranking-filter-buttons {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .ranking-filter-btn {
+        border: none;
+        border-radius: 9px;
+        padding: 11px 18px;
+        color: #ffffff;
+        background: #2077f2;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .ranking-filter-btn:hover,
+    .ranking-filter-btn.active {
+        background: #6b7280;
+        transform: translateY(-1px);
+    }
+
+    .ranking-search-area {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .ranking-search,
+    .ranking-select {
+        min-height: 42px;
+        border: 1px solid #d9dce5;
+        border-radius: 9px;
+        background: #ffffff;
+        color: #111827;
+        padding: 0 14px;
+        font-size: 14px;
+        outline: none;
+    }
+
+    .ranking-search {
+        width: 240px;
+    }
+
+    .ranking-select {
+        width: 150px;
+        cursor: pointer;
+    }
+
+    .ranking-table-card {
+        background: #ffffff;
+        border-radius: 13px;
+        padding: 18px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.10);
+        overflow-x: auto;
+    }
+
+    .ranking-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 930px;
+    }
+
+    .ranking-table thead th {
+        background: #f5f7fb;
+        color: #1f2937;
+        text-align: left;
+        padding: 14px 12px;
+        font-size: 14px;
+        font-weight: 800;
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .ranking-table thead th.no-sort {
+        cursor: default;
+    }
+
+    .ranking-table tbody td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #e9edf3;
+        color: #111827;
+        font-size: 14px;
+        vertical-align: middle;
+    }
+
+    .ranking-table tbody tr:nth-child(even) {
+        background: #f8fafc;
+    }
+
+    .ranking-rank {
+        font-weight: 900;
+        color: #111827;
+        white-space: nowrap;
+    }
+
+    .ranking-patient-id {
+        font-weight: 600;
+        color: #374151;
+        white-space: nowrap;
+    }
+
+    .probability-cell {
+        min-width: 130px;
+    }
+
+    .probability-bar-wrap {
+        width: 95px;
+        height: 7px;
+        background: #e1e7ef;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-bottom: 4px;
+    }
+
+    .probability-bar {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        transition: width 0.35s ease;
+    }
+
+    .probability-bar.low {
+        background: #22a06b;
+    }
+
+    .probability-bar.mid {
+        background: #f59e0b;
+    }
+
+    .probability-bar.high {
+        background: #ef4444;
+    }
+
+    .probability-number {
+        font-weight: 700;
+        color: #374151;
+    }
+
+    .prediction-status {
+        font-size: 13px;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    .prediction-status.low {
+        color: #15803d;
+    }
+
+    .prediction-status.mid {
+        color: #d97706;
+    }
+
+    .prediction-status.high {
+        color: #dc2626;
+    }
+
+    .risk-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 88px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+        line-height: 1.1;
+    }
+
+    .risk-pill.low {
+        color: #15803d;
+        background: #dcfce7;
+    }
+
+    .risk-pill.mid {
+        color: #f59e0b;
+        background: #fff1d6;
+    }
+
+    .risk-pill.high {
+        color: #ef4444;
+        background: #ffe4e6;
+    }
+
+    .ranking-empty {
+        background: #ffffff;
+        border-radius: 13px;
+        padding: 34px 18px;
+        text-align: center;
+        color: #4b5563;
+        font-weight: 600;
+    }
+
+    .ranking-empty i {
+        display: block;
+        font-size: 42px;
+        color: #6e5bd6;
+        margin-bottom: 12px;
+    }
+
+    .ranking-alert {
+        background: #fff3cd;
+        color: #8a5a00;
+        border-radius: 11px;
+        padding: 13px 15px;
+        margin-bottom: 15px;
+        font-weight: 600;
+    }
+
+    @media screen and (max-width: 768px) {
+        .ranking-wrapper {
+            padding: 14px;
+        }
+
+        .ranking-title-card {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .ranking-toolbar,
+        .ranking-search-area,
+        .ranking-filter-buttons {
+            width: 100%;
+        }
+
+        .ranking-search,
+        .ranking-select,
+        .ranking-filter-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+{% if not model_loaded %}
+<div class="card">
+    <div class="card-body">
+        <div class="alert warning">
+            <i class="fas fa-exclamation-triangle"></i>
+            Modelu seidauk disponivel. Favór upload dataset no halo treinamentu modelu uluk.
+        </div>
+        <a href="{{ url_for('upload') }}" class="btn-primary">Upload Dataset</a>
+    </div>
+</div>
+{% else %}
+
+<div class="ranking-wrapper">
+
+    <div class="ranking-title-card">
+        <h3>Maternal Risk Ranking</h3>
+        <div class="ranking-time">
+            {{ ranking_generated_at|default('') }}
+        </div>
+    </div>
+
+    {% if ranking_error %}
+    <div class="ranking-alert">
+        <i class="fas fa-exclamation-triangle"></i>
+        {{ ranking_error }}
+    </div>
+    {% endif %}
+
+    {% if rows %}
+
+    <div class="ranking-toolbar">
+        <div class="ranking-filter-buttons">
+            <button type="button" class="ranking-filter-btn active" data-limit="10">Top 10</button>
+            <button type="button" class="ranking-filter-btn" data-limit="50">Top 50</button>
+            <button type="button" class="ranking-filter-btn" data-limit="100">Top 100</button>
+            <button type="button" class="ranking-filter-btn" data-limit="all">All Rankings</button>
+        </div>
+
+        <div class="ranking-search-area">
+            <input
+                type="text"
+                id="rankingSearch"
+                class="ranking-search"
+                placeholder="Search Patient ID..."
+            >
+
+            <select id="riskFilter" class="ranking-select">
+                <option value="all">All Risks</option>
+                <option value="High Risk">High Risk</option>
+                <option value="Mid Risk">Mid Risk</option>
+                <option value="Low Risk">Low Risk</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="ranking-table-card">
+        <table class="ranking-table" id="rankingTable">
+            <thead>
+                <tr>
+                    <th data-sort="rank">Rank ↕</th>
+                    <th data-sort="patient">Patient ID ↕</th>
+                    <th data-sort="probability">Probability ↕</th>
+                    <th data-sort="status">Prediction ↕</th>
+                    <th data-sort="risk">Risk Level ↕</th>
+                    <th data-sort="age">Age</th>
+                    <th class="no-sort">Blood Pressure</th>
+                    <th data-sort="bs">Blood Sugar</th>
+                    <th data-sort="temp">Body Temp</th>
+                    <th data-sort="hr">Heart Rate</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in rows %}
+                {% if item.risk_class is defined and item.risk_class %}
+                {% set risk_class = item.risk_class %}
+                {% elif item.risk_level == 'High Risk' %}
+                {% set risk_class = 'high' %}
+                {% elif item.risk_level == 'Mid Risk' %}
+                {% set risk_class = 'mid' %}
+                {% else %}
+                {% set risk_class = 'low' %}
+                {% endif %}
+                <tr
+                    data-rank="{{ item.rank }}"
+                    data-patient="{{ item.patient_id }}"
+                    data-risk="{{ item.risk_level }}"
+                    data-probability="{{ item.probability }}"
+                    data-status="{{ item.status }}"
+                    data-age="{{ item.age }}"
+                    data-bs="{{ item.blood_sugar }}"
+                    data-temp="{{ item.body_temp }}"
+                    data-hr="{{ item.heart_rate }}"
+                >
+                    <td class="ranking-rank">#{{ item.rank }}</td>
+                    <td class="ranking-patient-id">{{ item.patient_id }}</td>
+                    <td class="probability-cell">
+                        <div class="probability-bar-wrap">
+                            <div
+                                class="probability-bar {{ risk_class }}"
+                                data-width="{{ item.probability|default(0) }}"
+                            ></div>
+                        </div>
+                        <div class="probability-number">{{ item.probability }}%</div>
+                    </td>
+                    <td>
+                        <span class="prediction-status {{ risk_class }}">
+                            {{ item.status }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="risk-pill {{ risk_class }}">
+                            {{ item.risk_level }}
+                        </span>
+                    </td>
+                    <td>{{ item.age }} tinan</td>
+                    <td>{{ item.systolic_bp }}/{{ item.diastolic_bp }}</td>
+                    <td>{{ item.blood_sugar }}</td>
+                    <td>{{ item.body_temp }}°F</td>
+                    <td>{{ item.heart_rate }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+    <div class="ranking-empty">
+        <i class="fas fa-inbox"></i>
+        Seidauk iha dadus ranking. Favór upload dataset no halo treinamentu modelu uluk.
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const table = document.getElementById('rankingTable');
+    if (!table) return;
+
+    const tbody = table.querySelector('tbody');
+    const searchInput = document.getElementById('rankingSearch');
+    const riskFilter = document.getElementById('riskFilter');
+    const limitButtons = document.querySelectorAll('.ranking-filter-btn');
+    const headerCells = table.querySelectorAll('thead th[data-sort]');
+
+    let activeLimit = 10;
+    let sortState = { key: 'rank', direction: 'asc' };
+
+    function setProbabilityBars() {
+        const bars = table.querySelectorAll('.probability-bar');
+
+        bars.forEach(function (bar) {
+            const rawValue = bar.getAttribute('data-width');
+            const value = Number(rawValue) || 0;
+            const safeValue = Math.max(0, Math.min(100, value));
+
+            bar.style.width = safeValue + '%';
+        });
+    }
+
+    function riskOrder(risk) {
+        if (risk === 'High Risk') return 3;
+        if (risk === 'Mid Risk') return 2;
+        if (risk === 'Low Risk') return 1;
+        return 0;
+    }
+
+    function getRows() {
+        return Array.from(tbody.querySelectorAll('tr'));
+    }
+
+    function getCellValue(row, key) {
+        if (key === 'rank') return Number(row.dataset.rank) || 0;
+        if (key === 'patient') return row.dataset.patient || '';
+        if (key === 'probability') return Number(row.dataset.probability) || 0;
+        if (key === 'risk') return riskOrder(row.dataset.risk);
+        if (key === 'status') return row.dataset.status || '';
+        if (key === 'age') return Number(row.dataset.age) || 0;
+        if (key === 'bs') return Number(row.dataset.bs) || 0;
+        if (key === 'temp') return Number(row.dataset.temp) || 0;
+        if (key === 'hr') return Number(row.dataset.hr) || 0;
+        return '';
+    }
+
+    function sortRows() {
+        const rows = getRows();
+        const { key, direction } = sortState;
+        const multiplier = direction === 'asc' ? 1 : -1;
+
+        rows.sort(function (a, b) {
+            const valueA = getCellValue(a, key);
+            const valueB = getCellValue(b, key);
+
+            if (typeof valueA === 'number' && typeof valueB === 'number') {
+                return (valueA - valueB) * multiplier;
+            }
+
+            return String(valueA).localeCompare(String(valueB)) * multiplier;
+        });
+
+        rows.forEach(function (row) {
+            tbody.appendChild(row);
+        });
+    }
+
+    function applyFilters() {
+        const query = (searchInput.value || '').toLowerCase().trim();
+        const selectedRisk = riskFilter.value;
+        const rows = getRows();
+        let shown = 0;
+
+        rows.forEach(function (row) {
+            const patient = (row.dataset.patient || '').toLowerCase();
+            const risk = row.dataset.risk || '';
+            const matchesSearch = patient.includes(query);
+            const matchesRisk = selectedRisk === 'all' || risk === selectedRisk;
+
+            if (matchesSearch && matchesRisk) {
+                shown += 1;
+                if (activeLimit === 'all' || shown <= activeLimit) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    limitButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            limitButtons.forEach(function (btn) {
+                btn.classList.remove('active');
+            });
+
+            button.classList.add('active');
+
+            const limit = button.dataset.limit;
+            activeLimit = limit === 'all' ? 'all' : Number(limit);
+            applyFilters();
+        });
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+    riskFilter.addEventListener('change', applyFilters);
+
+    headerCells.forEach(function (th) {
+        th.addEventListener('click', function () {
+            const key = th.dataset.sort;
+            if (!key) return;
+
+            if (sortState.key === key) {
+                sortState.direction = sortState.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortState.key = key;
+                sortState.direction = key === 'rank' ? 'asc' : 'desc';
+            }
+
+            sortRows();
+            applyFilters();
+        });
+    });
+
+    setProbabilityBars();
+    sortRows();
+    applyFilters();
+});
+</script>
+
+{% endif %}
+{% endblock %}

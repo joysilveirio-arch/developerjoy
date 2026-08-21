@@ -1,0 +1,19 @@
+timestamp,age,systolic_bp,diastolic_bp,blood_sugar,body_temp,heart_rate,prediction,prob_low,prob_mid,prob_high,recommendation
+2026-06-12 09:00:44,30.0,115.0,77.0,6.9,97.7,81.0,Low Risk,99.4,0.6,0.0,Lanjutkan ANC Rutin
+2026-06-12 09:02:37,45.0,115.0,99.0,11.6,100.3,128.0,High Risk,0.0,1.0,99.0,Rujuk ke Dokter Spesialis
+2026-06-12 09:04:03,37.0,131.0,75.0,8.3,99.4,75.0,Mid Risk,0.0,100.0,0.0,Pemantauan Lebih Sering
+2026-06-15 14:19:11,22.0,110.0,70.0,6.8,98.0,76.0,Low Risk,99.9,0.1,0.0,Lanjutkan ANC Rutin
+2026-06-15 14:20:20,28.0,155.0,75.0,7.1,98.6,88.0,High Risk,11.0,40.0,49.0,Rujuk ke Dokter Spesialis
+2026-06-16 13:39:07,40.0,150.0,100.0,8.9,90.9,100.0,High Risk,0.5,10.5,89.0,Rujuk ke Dokter Spesialis
+2026-06-16 13:40:30,17.0,100.0,120.0,7.7,91.1,60.0,High Risk,26.7,32.3,41.0,Rujuk ke Dokter Spesialis
+2026-06-16 13:56:06,20.0,110.0,90.0,7.7,90.7,80.0,Mid Risk,20.7,44.3,35.0,Pemantauan Lebih Sering
+2026-06-16 13:58:22,24.0,110.0,85.0,7.8,97.1,76.0,Mid Risk,13.7,86.3,0.0,Pemantauan Lebih Sering
+2026-06-16 14:01:41,25.0,100.0,80.0,6.1,92.9,77.0,Low Risk,60.6,38.9,0.5,Lanjutkan ANC Rutin
+2026-06-16 14:10:41,22.0,115.0,69.0,6.5,98.6,69.0,Low Risk,100.0,0.0,0.0,Lanjutkan ANC Rutin
+2026-06-16 14:11:35,17.0,102.0,73.0,7.6,98.7,89.0,Low Risk,100.0,0.0,0.0,Lanjutkan ANC Rutin
+2026-06-16 14:12:28,40.0,127.0,83.0,8.6,99.9,96.0,Mid Risk,0.0,100.0,0.0,Pemantauan Lebih Sering
+2026-06-16 14:13:15,41.0,130.0,76.0,18.2,100.9,74.0,High Risk,0.0,0.0,100.0,Rujuk ke Dokter Spesialis
+2026-06-18 16:38:58,30.0,110.0,100.0,7.7,96.7,90.0,High Risk,13.7,40.8,45.5,Haree ba doutór espesialista ida
+2026-06-19 07:58:20,33.0,150.0,100.0,8.9,102.1,100.0,High Risk,0.0,0.0,100.0,Haree ba doutór espesialista ida
+2026-06-22 10:20:36,20.0,130.0,90.0,7.7,100.9,80.0,High Risk,0.0,14.5,85.5,Haree ba doutór espesialista ida
+2026-07-29 09:19:25,32.0,75.0,68.0,7.7,93.2,57.0,Low Risk,97.3,2.7,0.0,Kontinua ANC Rutina

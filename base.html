@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tet">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Maternal Risk AI{% endblock %}</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-baby-carriage"></i>
+                    <div>
+                        <h2>Maternal Risk</h2>
+                        <p>AI Classification System</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('index') }}" class="nav-item {% if request.endpoint == 'index' %}active{% endif %}">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="{{ url_for('upload') }}" class="nav-item {% if request.endpoint == 'upload' or request.endpoint == 'upload_success' or request.endpoint == 'train' %}active{% endif %}">
+                    <i class="fas fa-upload"></i>
+                    <span>Upload Data</span>
+                </a>
+
+                <a href="{{ url_for('predict') }}" class="nav-item {% if request.endpoint == 'predict' %}active{% endif %}">
+                    <i class="fas fa-stethoscope"></i>
+                    <span>Prediksi Risiko</span>
+                </a>
+
+                <a href="{{ url_for('history') }}" class="nav-item {% if request.endpoint == 'history' %}active{% endif %}">
+                    <i class="fas fa-history"></i>
+                    <span>Riwayat</span>
+                </a>
+
+                <a href="{{ url_for('statistics') }}" class="nav-item {% if request.endpoint == 'statistics' %}active{% endif %}">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Statistik</span>
+                </a>
+
+                <a href="{{ url_for('accuracy') }}" class="nav-item {% if request.endpoint == 'accuracy' %}active{% endif %}">
+                    <i class="fas fa-check-double"></i>
+                    <span>Akurasi Model</span>
+                </a>
+
+                <a href="{{ url_for('ranking') }}" class="nav-item {% if request.endpoint == 'ranking' %}active{% endif %}">
+                    <i class="fas fa-trophy"></i>
+                    <span>Ranking Faktor</span>
+                </a>
+
+                <a href="{{ url_for('logout') }}" class="nav-item logout-item">
+                    <i class="fas fa-right-from-bracket"></i>
+                    <span>Sai Sistema</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="info-text">
+                    <i class="fas fa-info-circle"></i>
+                    <small>
+                        Alat bantu keputusan<br>
+                        Bukan pengganti diagnosis medis
+                    </small>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="page-title">
+                    <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+                    <p>{% block subtitle %}Sistema klasifikasaun risku inan isin-rua{% endblock %}</p>
+                </div>
+
+                <div class="top-bar-actions">
+                    <div class="user-info">
+                        <i class="fas fa-user-circle"></i>
+                        <span>
+                            {% if session.get('username') %}
+                                {{ session.get('username') }}
+                            {% else %}
+                                Admin
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="datetime" id="datetime"></div>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

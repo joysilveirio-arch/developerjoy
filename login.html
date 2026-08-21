@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - Maternal Risk Classification System</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #06283d 0%, #1363df 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Segoe UI", Arial, sans-serif;
+  }
+
+  .login-wrapper {
+    display: flex;
+    width: 900px;
+    min-height: 500px;
+    background: #ffffff;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, 0.25);
+  }
+
+  .left-panel {
+    flex: 1;
+    padding: 52px 46px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .system-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #e8f1ff;
+    color: #1363df;
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin: 0 auto 18px;
+  }
+
+  .left-panel h2 {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: #17202a;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  .login-subtitle {
+    text-align: center;
+    color: #6b7280;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin-bottom: 30px;
+  }
+
+  .form-group {
+    margin-bottom: 18px;
+  }
+
+  .form-group label {
+    font-size: 0.8rem;
+    color: #6b7280;
+    margin-bottom: 6px;
+    display: block;
+    font-weight: 600;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  .input-wrap input {
+    width: 100%;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 12px 42px 12px 15px;
+    font-size: 0.92rem;
+    color: #111827;
+    background: #f9fafb;
+    outline: none;
+    transition: 0.2s ease;
+  }
+
+  .input-wrap input:focus {
+    border-color: #1363df;
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(19, 99, 223, 0.12);
+  }
+
+  .input-wrap .input-icon {
+    position: absolute;
+    right: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    font-size: 0.9rem;
+  }
+
+  .input-wrap .eye-icon {
+    cursor: pointer;
+  }
+
+  .row-extra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+    font-size: 0.82rem;
+  }
+
+  .row-extra label {
+    color: #4b5563;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .row-extra a {
+    color: #1363df;
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .row-extra a:hover {
+    text-decoration: underline;
+  }
+
+  .btn-login {
+    width: 100%;
+    padding: 12px;
+    background: #1363df;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.2s ease;
+  }
+
+  .btn-login:hover {
+    background: #0b4db3;
+    transform: translateY(-1px);
+  }
+
+  .signup-text {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 0.83rem;
+    color: #6b7280;
+  }
+
+  .signup-text a {
+    color: #1363df;
+    text-decoration: none;
+    font-weight: 700;
+  }
+
+  .error-box {
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 0.84rem;
+    color: #991b1b;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .right-panel {
+    flex: 1;
+    background: linear-gradient(160deg, #eef6ff 0%, #dbeafe 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 42px 36px;
+    text-align: center;
+  }
+
+  .right-panel .illustration {
+    width: 245px;
+    margin-bottom: 26px;
+    filter: drop-shadow(0 10px 24px rgba(19, 99, 223, 0.18));
+  }
+
+  .right-panel h3 {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #17202a;
+    margin-bottom: 10px;
+  }
+
+  .right-panel p {
+    font-size: 0.86rem;
+    color: #4b5563;
+    line-height: 1.7;
+    max-width: 285px;
+  }
+
+  .model-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .model-tags span {
+    background: #ffffff;
+    color: #1363df;
+    border: 1px solid #bfdbfe;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .dots {
+    display: flex;
+    gap: 6px;
+    margin-top: 22px;
+  }
+
+  .dots span {
+    width: 28px;
+    height: 4px;
+    border-radius: 4px;
+    background: #1363df;
+    opacity: 0.28;
+  }
+
+  .dots span.active {
+    opacity: 1;
+  }
+
+  @media (max-width: 760px) {
+    .login-wrapper {
+      flex-direction: column;
+      width: 94%;
+      min-height: auto;
+    }
+
+    .left-panel {
+      padding: 40px 28px;
+    }
+
+    .right-panel {
+      display: none;
+    }
+  }
+</style>
+
+</head>
+
+<body>
+
+<div class="login-wrapper">
+
+  <!-- Left Panel: Login Form -->
+
+  <div class="left-panel">
+    <div class="system-badge">
+      <i class="fa-solid fa-heart-pulse"></i>
+      Random Forest Classifier
+    </div>
+
+```
+<h2>Login System</h2>
+
+<p class="login-subtitle">
+  This system tests the performance of the Random Forest method to classify maternal risk during pregnancy.
+</p>
+
+{% if error %}
+<div class="error-box">
+  <i class="fa-solid fa-triangle-exclamation"></i>
+  {{ error }}
+</div>
+{% endif %}
+
+<form action="/login" method="POST">
+  <div class="form-group">
+    <label>Username</label>
+    <div class="input-wrap">
+      <input type="text" name="username" placeholder="Enter username" required>
+      <i class="fa-regular fa-user input-icon"></i>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Password</label>
+    <div class="input-wrap">
+      <input type="password" name="password" id="passInput" placeholder="Enter password" required>
+      <i class="fa-regular fa-eye input-icon eye-icon" id="eyeBtn" onclick="togglePass()"></i>
+    </div>
+  </div>
+
+  <div class="row-extra">
+    <label>
+      <input type="checkbox">
+      Remember me
+    </label>
+    <a href="#">Forgot Password?</a>
+  </div>
+
+  <button type="submit" class="btn-login">
+    Login
+  </button>
+</form>
+
+<div class="signup-text">
+  Don't have an account? <a href="#">Create Account</a>
+</div>
+```
+
+  </div>
+
+  <!-- Right Panel: System Illustration -->
+
+  <div class="right-panel">
+    <svg class="illustration" viewBox="0 0 320 270" xmlns="http://www.w3.org/2000/svg">
+      <rect x="38" y="30" width="210" height="150" rx="18" fill="#1363df" opacity="0.12"/>
+      <rect x="48" y="42" width="190" height="128" rx="14" fill="#ffffff" stroke="#1363df" stroke-width="1.6"/>
+
+```
+  <circle cx="66" cy="60" r="5" fill="#ef4444"/>
+  <circle cx="82" cy="60" r="5" fill="#f59e0b"/>
+  <circle cx="98" cy="60" r="5" fill="#22c55e"/>
+
+  <rect x="70" y="82" width="52" height="52" rx="12" fill="#e8f1ff"/>
+  <rect x="91" y="91" width="10" height="34" rx="3" fill="#1363df"/>
+  <rect x="79" y="103" width="34" height="10" rx="3" fill="#1363df"/>
+
+  <circle cx="165" cy="95" r="18" fill="#22c55e" opacity="0.85"/>
+  <rect x="161" y="110" width="8" height="26" rx="3" fill="#166534"/>
+  <circle cx="200" cy="92" r="16" fill="#16a34a" opacity="0.75"/>
+  <rect x="197" y="106" width="7" height="24" rx="3" fill="#166534"/>
+  <circle cx="182" cy="122" r="15" fill="#4ade80" opacity="0.85"/>
+  <rect x="179" y="134" width="7" height="20" rx="3" fill="#166534"/>
+
+  <rect x="70" y="146" width="20" height="12" rx="4" fill="#1363df" opacity="0.5"/>
+  <rect x="96" y="140" width="20" height="18" rx="4" fill="#1363df" opacity="0.7"/>
+  <rect x="122" y="130" width="20" height="28" rx="4" fill="#1363df"/>
+  <rect x="148" y="136" width="20" height="22" rx="4" fill="#f59e0b"/>
+
+  <circle cx="245" cy="78" r="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <circle cx="245" cy="64" r="7" fill="#1363df"/>
+  <path d="M235 88 C236 75, 254 75, 255 88 C256 100, 234 100, 235 88Z" fill="#1363df" opacity="0.85"/>
+  <circle cx="250" cy="91" r="6" fill="#f59e0b"/>
+
+  <circle cx="75" cy="215" r="10" fill="#1363df"/>
+  <circle cx="135" cy="215" r="10" fill="#22c55e"/>
+  <circle cx="195" cy="215" r="10" fill="#f59e0b"/>
+  <line x1="85" y1="215" x2="125" y2="215" stroke="#94a3b8" stroke-width="3"/>
+  <line x1="145" y1="215" x2="185" y2="215" stroke="#94a3b8" stroke-width="3"/>
+  <text x="61" y="244" font-size="12" fill="#475569">Data</text>
+  <text x="111" y="244" font-size="12" fill="#475569">Training</text>
+  <text x="176" y="244" font-size="12" fill="#475569">Prediction</text>
+
+  <text x="270" y="45" font-size="24" fill="#1363df" font-weight="bold" opacity="0.45">+</text>
+  <text x="25" y="210" font-size="20" fill="#f59e0b" font-weight="bold" opacity="0.65">+</text>
+</svg>
+
+<h3>Maternal Risk Classification</h3>
+
+<p>
+  This system uses Random Forest to test model performance and classify maternal risk based on health data.
+</p>
+
+<div class="model-tags">
+  <span>Random Forest</span>
+  <span>Classification</span>
+  <span>Performance Test</span>
+</div>
+
+<div class="dots">
+  <span class="active"></span>
+  <span></span>
+  <span></span>
+</div>
+```
+
+  </div>
+
+</div>
+
+<script>
+function togglePass() {
+  const inp = document.getElementById("passInput");
+  const eye = document.getElementById("eyeBtn");
+
+  if (inp.type === "password") {
+    inp.type = "text";
+    eye.classList.remove("fa-eye");
+    eye.classList.add("fa-eye-slash");
+  } else {
+    inp.type = "password";
+    eye.classList.remove("fa-eye-slash");
+    eye.classList.add("fa-eye");
+  }
+}
+</script>
+
+</body>
+</html>

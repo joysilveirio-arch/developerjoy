@@ -1,0 +1,552 @@
+{% extends "base.html" %}
+
+{% block title %}Istóriku Predisaun - Maternal Risk AI{% endblock %}
+
+{% block page_title %}Istóriku Predisaun{% endblock %}
+
+{% block subtitle %}
+Lista predisaun risku hotu ne’ebé mak halo tiha ona
+{% endblock %}
+
+{% block content %}
+
+<style>
+    /* Header kartu */
+    .history-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .history-header-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .history-header-title h3 {
+        margin: 0;
+    }
+
+    /* Grup tombol */
+    .history-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .history-actions form {
+        margin: 0;
+    }
+
+    /* Tombol umum */
+    .history-btn {
+        min-height: 44px;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+
+    /* Tombol CSV */
+    .btn-export-csv {
+        background-color: #198754;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(25, 135, 84, 0.18);
+    }
+
+    .btn-export-csv:hover {
+        background-color: #157347;
+        color: #ffffff;
+        transform: translateY(-1px);
+    }
+
+    /* Tombol PDF */
+    .btn-export-pdf {
+        background-color: #1769c2;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(23, 105, 194, 0.18);
+    }
+
+    .btn-export-pdf:hover {
+        background-color: #1257a1;
+        color: #ffffff;
+        transform: translateY(-1px);
+    }
+
+    /* Tombol hapus semua */
+    .btn-delete-all {
+        background-color: #dc3545;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.18);
+    }
+
+    .btn-delete-all:hover {
+        background-color: #bb2d3b;
+        transform: translateY(-1px);
+    }
+
+    /* Tombol hapus satu data */
+    .btn-delete-item {
+        padding: 8px 11px;
+        border: none;
+        border-radius: 7px;
+        background-color: #dc3545;
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .btn-delete-item:hover {
+        background-color: #bb2d3b;
+    }
+
+    /* Alert */
+    .history-alert {
+        padding: 12px 14px;
+        margin-bottom: 15px;
+        border-radius: 8px;
+        background-color: #ffe6e6;
+        color: #b00020;
+    }
+
+
+
+    /* Ringkasan jumlah risiko */
+    .risk-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(150px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .risk-summary-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 98px;
+        padding: 18px;
+        border-radius: 16px;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    .risk-summary-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+        background-color: rgba(255, 255, 255, 0.75);
+    }
+
+    .risk-summary-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .risk-summary-number {
+        font-size: 30px;
+        line-height: 1;
+        font-weight: 800;
+    }
+
+    .risk-summary-label {
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .risk-summary-desc {
+        font-size: 12px;
+        opacity: 0.78;
+    }
+
+    .risk-summary-low {
+        background: #e8f7ec;
+        color: #0b7a2a;
+    }
+
+    .risk-summary-mid {
+        background: #fff3df;
+        color: #d77a00;
+    }
+
+    .risk-summary-high {
+        background: #fde5ea;
+        color: #d7263d;
+    }
+
+    .risk-summary-total {
+        background: #e8f1ff;
+        color: #155fc0;
+    }
+
+    /* Tabel */
+    .history-table td,
+    .history-table th {
+        vertical-align: middle;
+    }
+
+    .history-time {
+        min-width: 125px;
+    }
+
+    .history-age {
+        min-width: 80px;
+    }
+
+    .history-recommendation {
+        min-width: 160px;
+        line-height: 1.5;
+    }
+
+    .history-action-column {
+        min-width: 105px;
+        text-align: center;
+    }
+
+    /* Tampilan mobile */
+    @media screen and (max-width: 768px) {
+        .history-card-header {
+            align-items: stretch;
+        }
+
+        .history-header-title {
+            width: 100%;
+        }
+
+        .history-actions {
+            width: 100%;
+            justify-content: flex-start;
+        }
+
+        .history-actions a,
+        .history-actions form {
+            flex: 1;
+        }
+
+        .history-actions .history-btn {
+            width: 100%;
+        }
+
+
+        .risk-summary {
+            grid-template-columns: repeat(2, minmax(150px, 1fr));
+        }
+    }
+
+    @media screen and (max-width: 520px) {
+        .history-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .history-actions a,
+        .history-actions form {
+            width: 100%;
+        }
+
+
+        .risk-summary {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+{#
+    Ringkasan jumlah risiko.
+    Jika app.py sudah mengirim low_count, mid_count, high_count, dan total_count,
+    template akan memakai nilai dari app.py. Jika belum, template tetap aman karena
+    menghitung dari data history yang tampil.
+#}
+{% set risk_counter = namespace(low=0, mid=0, high=0) %}
+{% for item in history %}
+    {% set prediction_name = item.prediction|default('', true)|trim|lower %}
+    {% if prediction_name in ['low risk', 'low'] %}
+        {% set risk_counter.low = risk_counter.low + 1 %}
+    {% elif prediction_name in ['mid risk', 'medium risk', 'middle risk', 'mid', 'medium'] %}
+        {% set risk_counter.mid = risk_counter.mid + 1 %}
+    {% elif prediction_name in ['high risk', 'high'] %}
+        {% set risk_counter.high = risk_counter.high + 1 %}
+    {% endif %}
+{% endfor %}
+
+{% set display_low_count = low_count|default(risk_counter.low) %}
+{% set display_mid_count = mid_count|default(risk_counter.mid) %}
+{% set display_high_count = high_count|default(risk_counter.high) %}
+{% set display_total_count = total_count|default(history|length) %}
+
+<div class="card">
+
+    <!-- Header kartu -->
+    <div class="card-header history-card-header">
+
+        <!-- Judul dan jumlah data -->
+        <div class="history-header-title">
+            <i class="fas fa-history"></i>
+
+            <h3>Rejistu Predisaun</h3>
+
+            <span class="badge">
+                {{ display_total_count }} predisaun
+            </span>
+        </div>
+
+        <!-- Tombol aksi -->
+        {% if history %}
+        <div class="history-actions">
+
+            <!-- Export CSV -->
+            <a
+                href="{{ url_for('export_history_csv') }}"
+                class="history-btn btn-export-csv"
+                title="Download istóriku iha formatu CSV"
+            >
+                <i class="fas fa-file-csv"></i>
+                Export CSV
+            </a>
+
+            <!-- Export PDF -->
+            <a
+                href="{{ url_for('export_history_pdf') }}"
+                class="history-btn btn-export-pdf"
+                title="Download istóriku iha formatu PDF"
+            >
+                <i class="fas fa-file-pdf"></i>
+                Export PDF
+            </a>
+
+            <!-- Hapus semua -->
+            <form
+                action="{{ url_for('hapus_semua_riwayat') }}"
+                method="POST"
+                onsubmit="return confirm('Ita boot hakarak hamoos istóriku predisaun hotu? Dadus ne’e sei lakon permanente.')"
+            >
+                <button
+                    type="submit"
+                    class="history-btn btn-delete-all"
+                >
+                    <i class="fas fa-trash-alt"></i>
+                    Hamoos Hotu
+                </button>
+            </form>
+
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Isi kartu -->
+    <div class="card-body">
+
+        <!-- Pesan error -->
+        {% if error %}
+        <div class="history-alert">
+            <i class="fas fa-exclamation-circle"></i>
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <!-- Ringkasan jumlah hasil prediksi -->
+        <div class="risk-summary">
+
+            <div class="risk-summary-card risk-summary-low">
+                <div class="risk-summary-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="risk-summary-info">
+                    <div class="risk-summary-number">{{ display_low_count }}</div>
+                    <div class="risk-summary-label">Low Risk</div>
+                    <div class="risk-summary-desc">Risku ki'ik</div>
+                </div>
+            </div>
+
+            <div class="risk-summary-card risk-summary-mid">
+                <div class="risk-summary-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="risk-summary-info">
+                    <div class="risk-summary-number">{{ display_mid_count }}</div>
+                    <div class="risk-summary-label">Mid Risk</div>
+                    <div class="risk-summary-desc">Risku médiu</div>
+                </div>
+            </div>
+
+            <div class="risk-summary-card risk-summary-high">
+                <div class="risk-summary-icon">
+                    <i class="fas fa-ambulance"></i>
+                </div>
+                <div class="risk-summary-info">
+                    <div class="risk-summary-number">{{ display_high_count }}</div>
+                    <div class="risk-summary-label">High Risk</div>
+                    <div class="risk-summary-desc">Risku aas</div>
+                </div>
+            </div>
+
+            <div class="risk-summary-card risk-summary-total">
+                <div class="risk-summary-icon">
+                    <i class="fas fa-list-check"></i>
+                </div>
+                <div class="risk-summary-info">
+                    <div class="risk-summary-number">{{ display_total_count }}</div>
+                    <div class="risk-summary-label">Total Predisaun</div>
+                    <div class="risk-summary-desc">Rejistu hotu</div>
+                </div>
+            </div>
+
+        </div>
+
+        {% if history %}
+
+        <!-- Tabel riwayat -->
+        <div class="table-responsive">
+
+            <table class="data-table history-table">
+
+                <thead>
+                    <tr>
+                        <th>Tempu</th>
+                        <th>Idade</th>
+                        <th>Presaun Raan<br>(S/D)</th>
+                        <th>Açúcar iha Raan<br>(mmol/L)</th>
+                        <th>Temperatura<br>(°F)</th>
+                        <th>Batimentu<br>Fuan</th>
+                        <th>Rezultadu</th>
+                        <th>Rekomendasaun</th>
+                        <th>Asaun</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in history %}
+
+                    <tr>
+
+                        <!-- Waktu -->
+                        <td class="history-time">
+                            {{ item.timestamp }}
+                        </td>
+
+                        <!-- Umur -->
+                        <td class="history-age">
+                            {{ item.age }} tinan
+                        </td>
+
+                        <!-- Tekanan darah -->
+                        <td>
+                            {{ item.systolic_bp }}/{{ item.diastolic_bp }}
+                        </td>
+
+                        <!-- Gula darah -->
+                        <td>
+                            {{ item.blood_sugar }}
+                        </td>
+
+                        <!-- Suhu tubuh -->
+                        <td>
+                            {{ item.body_temp }}°F
+                        </td>
+
+                        <!-- Detak jantung -->
+                        <td>
+                            {{ item.heart_rate }}
+                        </td>
+
+                        <!-- Hasil prediksi -->
+                        <td>
+                            <span class="risk-badge {{ item.prediction|lower|replace(' ', '-') }}">
+                                {{ item.prediction }}
+                            </span>
+                        </td>
+
+                        <!-- Rekomendasi -->
+                        <td
+                            class="recommendation-cell history-recommendation"
+                            title="{{ item.recommendation }}"
+                        >
+                            {{ item.recommendation[:50] }}
+
+                            {% if item.recommendation|length > 50 %}
+                                ...
+                            {% endif %}
+                        </td>
+
+                        <!-- Hapus satu data -->
+                        <td class="history-action-column">
+
+                            <form
+                                action="{{ url_for('hapus_riwayat_satu', id=item.id) }}"
+                                method="POST"
+                                onsubmit="return confirm('Ita boot hakarak hamoos istóriku predisaun ida-ne’e?')"
+                            >
+                                <button
+                                    type="submit"
+                                    class="btn-delete-item"
+                                >
+                                    <i class="fas fa-trash"></i>
+                                    Hamoos
+                                </button>
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <!-- Jika belum ada riwayat -->
+        <div class="empty-state">
+
+            <i class="fas fa-inbox"></i>
+
+            <p>Seidauk iha istóriku predisaun</p>
+
+            <a
+                href="{{ url_for('predict') }}"
+                class="btn-primary"
+            >
+                <i class="fas fa-stethoscope"></i>
+                Halo Predisaun Foun
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

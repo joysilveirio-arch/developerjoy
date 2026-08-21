@@ -1,0 +1,636 @@
+{% extends "base.html" %}
+
+{% block title %}Akurásia Modelu - Maternal Risk AI{% endblock %}
+
+{% block page_title %}Avaliasaun Modelu Random Forest{% endblock %}
+{% block subtitle %}Métrika akurásia, cross validation, no majority voting{% endblock %}
+
+{% block content %}
+
+<style>
+/* ===== GLOBAL LAYOUT ===== */
+.metrics-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:20px;
+    margin-bottom:25px;
+}
+
+/* ===== METRIC CARD ===== */
+.metric-card{
+    background: linear-gradient(135deg, #ffffff, #f7f9ff);
+    border-radius:18px;
+    padding:22px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+    transition:0.3s ease;
+    position:relative;
+    overflow:hidden;
+}
+
+.metric-card:hover{
+    transform:translateY(-5px);
+    box-shadow: 0 12px 35px rgba(0,0,0,0.10);
+}
+
+.metric-icon{
+    font-size:22px;
+    color:#4f6ef7;
+    margin-bottom:10px;
+}
+
+.metric-value{
+    font-size:30px;
+    font-weight:700;
+    color:#1f2d3d;
+}
+
+.metric-label{
+    font-size:14px;
+    color:#6b7280;
+    margin-top:5px;
+}
+
+/* ===== CARD ===== */
+.card{
+    background:#fff;
+    border-radius:18px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.05);
+}
+
+.card h3{
+    margin-bottom:16px;
+    color:#102033;
+}
+
+/* ===== TABLE ===== */
+.cm-table, .report-table, .detail-table{
+    width:100%;
+    border-collapse:collapse;
+    overflow:hidden;
+    border-radius:12px;
+}
+
+.cm-table th, .cm-table td,
+.report-table th, .report-table td,
+.detail-table th, .detail-table td{
+    padding:12px;
+    text-align:center;
+    border-bottom:1px solid #e5e7eb;
+}
+
+.cm-table thead,
+.report-table thead,
+.detail-table thead{
+    background:#f3f6ff;
+}
+
+.cm-cell{
+    background:#f9fafb;
+    border-radius:10px;
+}
+
+.cm-cell.correct{
+    background:#d1fae5;
+    font-weight:600;
+}
+
+/* ===== BADGE ===== */
+.risk-badge{
+    padding:6px 12px;
+    border-radius:20px;
+    font-size:12px;
+    font-weight:600;
+    display:inline-block;
+}
+
+.low-risk{background:#dcfce7;color:#166534;}
+.mid-risk{background:#fef9c3;color:#854d0e;}
+.high-risk{background:#fee2e2;color:#991b1b;}
+
+/* ===== NOTICE ===== */
+.notice{
+    background: linear-gradient(135deg,#eef2ff,#ffffff);
+    border-left:5px solid #4f6ef7;
+}
+
+.notice-content ul{
+    margin:10px 0 0 18px;
+}
+
+/* ===== CV DETAIL ===== */
+.cv-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.cv-box{
+    background:#f8fafc;
+    border:1px solid #e5e7eb;
+    border-radius:14px;
+    padding:15px;
+}
+
+.cv-label{
+    font-size:13px;
+    color:#64748b;
+    margin-bottom:6px;
+}
+
+.cv-value{
+    font-size:20px;
+    font-weight:700;
+    color:#1f2d3d;
+}
+
+.formula-box{
+    background:#f8fafc;
+    border:1px solid #e5e7eb;
+    border-radius:14px;
+    padding:15px;
+    margin:15px 0;
+    line-height:1.8;
+    color:#1f2937;
+}
+
+.score-pill{
+    background:#eef2ff;
+    color:#3730a3;
+    padding:5px 10px;
+    border-radius:999px;
+    font-weight:600;
+    display:inline-block;
+}
+
+/* ===== MAJORITY VOTING ===== */
+.voting-card{
+    border:1px solid #e5e7eb;
+    border-radius:16px;
+    padding:18px;
+    margin-bottom:18px;
+    background:#ffffff;
+}
+
+.voting-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+}
+
+.voting-title{
+    font-size:18px;
+    font-weight:700;
+    color:#1f2d3d;
+}
+
+.voting-info{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    margin:12px 0 15px 0;
+}
+
+.info-box{
+    background:#f8fafc;
+    border:1px solid #e5e7eb;
+    border-radius:12px;
+    padding:12px;
+}
+
+.info-label{
+    font-size:12px;
+    color:#64748b;
+    margin-bottom:5px;
+}
+
+.info-value{
+    font-size:15px;
+    font-weight:700;
+    color:#1f2937;
+}
+
+/* ===== ALERT ===== */
+.alert.warning{
+    background:#fff7ed;
+    color:#9a3412;
+    border:1px solid #fed7aa;
+    padding:14px;
+    border-radius:12px;
+    margin-bottom:14px;
+}
+
+.alert.error{
+    background:#fef2f2;
+    color:#991b1b;
+    border:1px solid #fecaca;
+    padding:14px;
+    border-radius:12px;
+    margin-bottom:14px;
+}
+
+.btn-primary{
+    display:inline-block;
+    background:#2563eb;
+    color:#fff;
+    padding:10px 16px;
+    border-radius:10px;
+    text-decoration:none;
+    font-weight:600;
+}
+
+.btn-primary:hover{
+    background:#1d4ed8;
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){
+    .metrics-grid,
+    .cv-grid,
+    .voting-info{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+
+{% if not model_loaded %}
+
+<div class="card">
+    <div class="alert warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        Modelu seidauk disponivel. Favór upload dataset no halo treinamentu modelu uluk.
+    </div>
+    <a href="{{ url_for('upload') }}" class="btn-primary">Upload Dataset</a>
+</div>
+
+{% elif error %}
+
+<div class="card">
+    <div class="alert error">
+        <i class="fas fa-exclamation-circle"></i>
+        {{ error }}
+    </div>
+</div>
+
+{% else %}
+
+<!--
+    CATATAN PENTING:
+    Hasil training confusion matrix ita nia urutan asli:
+    0 = High Risk
+    1 = Low Risk
+    2 = Mid Risk
+
+    Tampilan web ita mau dibuat urut:
+    Low Risk, Mid Risk, High Risk
+
+    Jadi kita pakai original_index supaya angka tidak tertukar.
+-->
+
+{% set display_classes = ['Low Risk', 'Mid Risk', 'High Risk'] %}
+{% set original_index = {'High Risk': 0, 'Low Risk': 1, 'Mid Risk': 2} %}
+
+{% set risk_labels = {
+    'Low Risk': 'Risku Baxu',
+    'Mid Risk': 'Risku Médiu',
+    'High Risk': 'Risku Aas'
+} %}
+
+{% set risk_badges = {
+    'Low Risk': 'low-risk',
+    'Mid Risk': 'mid-risk',
+    'High Risk': 'high-risk'
+} %}
+
+{% set cm_data = confusion_matrix if confusion_matrix is defined and confusion_matrix else metrics.confusion_matrix %}
+{% set report_data = classification_report if classification_report is defined and classification_report else {} %}
+
+{% set acc_raw = metrics.accuracy|float %}
+{% set precision_raw = metrics.precision|float %}
+{% set recall_raw = metrics.recall|float %}
+{% set f1_raw = metrics.f1|float %}
+
+{% set acc_pct = acc_raw * 100 if acc_raw <= 1 else acc_raw %}
+{% set precision_pct = precision_raw * 100 if precision_raw <= 1 else precision_raw %}
+{% set recall_pct = recall_raw * 100 if recall_raw <= 1 else recall_raw %}
+{% set f1_pct = f1_raw * 100 if f1_raw <= 1 else f1_raw %}
+
+<!-- METRICS -->
+<div class="metrics-grid">
+
+    <div class="metric-card">
+        <div class="metric-icon"><i class="fas fa-chart-line"></i></div>
+        <div class="metric-value">{{ "%.2f"|format(acc_pct) }}%</div>
+        <div class="metric-label">Akurásia</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-icon"><i class="fas fa-crosshairs"></i></div>
+        <div class="metric-value">{{ "%.2f"|format(precision_pct) }}%</div>
+        <div class="metric-label">Precision</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-icon"><i class="fas fa-bullseye"></i></div>
+        <div class="metric-value">{{ "%.2f"|format(recall_pct) }}%</div>
+        <div class="metric-label">Recall</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-icon"><i class="fas fa-star"></i></div>
+        <div class="metric-value">{{ "%.2f"|format(f1_pct) }}%</div>
+        <div class="metric-label">F1-Score</div>
+    </div>
+
+</div>
+
+<!-- BEST CV SCORE -->
+{% if metrics.cv_detail is defined and metrics.cv_detail and metrics.cv_detail.used_grid_search %}
+
+<div class="card">
+    <h3>Detail Calculation Best CV Score</h3>
+
+    <div class="cv-grid">
+        <div class="cv-box">
+            <div class="cv-label">Cross Validation</div>
+            <div class="cv-value">{{ metrics.cv_detail.cv }} Fold</div>
+        </div>
+
+        <div class="cv-box">
+            <div class="cv-label">Scoring Method</div>
+            <div class="cv-value">{{ metrics.cv_detail.scoring }}</div>
+        </div>
+
+        <div class="cv-box">
+            <div class="cv-label">Total Candidates</div>
+            <div class="cv-value">{{ metrics.cv_detail.total_candidates }}</div>
+        </div>
+
+        <div class="cv-box">
+            <div class="cv-label">Total Fits</div>
+            <div class="cv-value">{{ metrics.cv_detail.total_fits }}</div>
+        </div>
+    </div>
+
+    <h4>Best Parameters</h4>
+    <table class="detail-table">
+        <thead>
+            <tr>
+                <th>Parameter</th>
+                <th>Value</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for key, value in metrics.cv_detail.best_params.items() %}
+            <tr>
+                <td>{{ key }}</td>
+                <td><b>{{ value }}</b></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <br>
+
+    <h4>F1 Macro ba Kada Fold</h4>
+    <table class="detail-table">
+        <thead>
+            <tr>
+                <th>Fold</th>
+                <th>F1 Macro</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for fold in metrics.cv_detail.fold_scores %}
+            <tr>
+                <td>Fold {{ fold.fold }}</td>
+                <td>{{ "%.4f"|format(fold.f1_macro) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="formula-box">
+        <b>Mean CV Score Calculation:</b><br>
+        (
+        {% for fold in metrics.cv_detail.fold_scores %}
+            {{ "%.4f"|format(fold.f1_macro) }}{% if not loop.last %} + {% endif %}
+        {% endfor %}
+        ) / {{ metrics.cv_detail.cv }}
+        =
+        <span class="score-pill">{{ "%.4f"|format(metrics.cv_detail.best_cv_score) }}</span>
+    </div>
+
+    <p>
+        <b>Std CV Score:</b>
+        {{ "%.4f"|format(metrics.cv_detail.std_cv_score) }}
+    </p>
+
+    <p>
+        <b>Best CV Score:</b>
+        {{ "%.4f"|format(metrics.cv_detail.best_cv_score) }}
+    </p>
+</div>
+
+{% endif %}
+
+<!-- MAJORITY VOTING -->
+{% if metrics.majority_voting_summary is defined and metrics.majority_voting_summary %}
+
+<div class="card">
+    <h3>Kalkulasaun Majority Voting Random Forest</h3>
+
+    <div class="formula-box">
+        <b>Formula:</b><br>
+        Ŷ = mode{T1(x), T2(x), ..., TB(x)}
+        <br>
+        <small>
+            Final prediction foti husi klase ne'ebe hetan vote barak liu husi decision tree hotu.
+        </small>
+    </div>
+
+    {% for item in metrics.majority_voting_summary %}
+
+    <div class="voting-card">
+
+        <div class="voting-header">
+            <div class="voting-title">Data Testing Ke-{{ item.data_testing_ke }}</div>
+
+            {% if item.final_prediction in risk_labels %}
+                <span class="risk-badge {{ risk_badges[item.final_prediction] }}">
+                    Final: {{ risk_labels[item.final_prediction] }}
+                </span>
+            {% else %}
+                <span class="risk-badge">{{ item.final_prediction }}</span>
+            {% endif %}
+        </div>
+
+        <div class="voting-info">
+            <div class="info-box">
+                <div class="info-label">Actual Class</div>
+                <div class="info-value">
+                    {% if item.actual_class in risk_labels %}
+                        {{ risk_labels[item.actual_class] }}
+                    {% else %}
+                        {{ item.actual_class }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="info-box">
+                <div class="info-label">Final Prediction RF</div>
+                <div class="info-value">
+                    {% if item.final_prediction in risk_labels %}
+                        {{ risk_labels[item.final_prediction] }}
+                    {% else %}
+                        {{ item.final_prediction }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="info-box">
+                <div class="info-label">Total Decision Tree</div>
+                <div class="info-value">{{ item.total_decision_tree }}</div>
+            </div>
+        </div>
+
+        <table class="detail-table">
+            <thead>
+                <tr>
+                    <th>Klase Risku</th>
+                    <th>Jumlah Votu</th>
+                    <th>Persentaze</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for label, vote in item.votes.items() %}
+                <tr>
+                    <td>
+                        {% if label in risk_labels %}
+                            <span class="risk-badge {{ risk_badges[label] }}">
+                                {{ risk_labels[label] }}
+                            </span>
+                        {% else %}
+                            {{ label }}
+                        {% endif %}
+                    </td>
+                    <td>{{ vote.jumlah_votu }}</td>
+                    <td>{{ "%.2f"|format(vote.persentase) }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="formula-box">
+            Persentaze = Jumlah Votu / Total Decision Tree × 100%
+        </div>
+
+    </div>
+
+    {% endfor %}
+</div>
+
+{% endif %}
+
+<!-- CONFUSION MATRIX -->
+<div class="card">
+    <h3>Confusion Matrix</h3>
+
+    <table class="cm-table">
+        <thead>
+            <tr>
+                <th></th>
+                <th colspan="3">Predisaun</th>
+            </tr>
+            <tr>
+                <th>Real</th>
+                {% for pred_class in display_classes %}
+                    <th>{{ risk_labels[pred_class] }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for actual_class in display_classes %}
+            {% set old_i = original_index[actual_class] %}
+            <tr>
+                <td><b>{{ risk_labels[actual_class] }}</b></td>
+
+                {% for pred_class in display_classes %}
+                    {% set old_j = original_index[pred_class] %}
+                    {% set value = cm_data[old_i][old_j] %}
+
+                    <td class="cm-cell {% if actual_class == pred_class %}correct{% endif %}">
+                        {{ value }}
+                    </td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- CLASS REPORT -->
+<div class="card">
+    <h3>Relatóriu Klasifikasaun</h3>
+
+    <table class="report-table">
+        <thead>
+            <tr>
+                <th>Klase</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1</th>
+                <th>Support</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for class_name in display_classes %}
+        {% set report_item = report_data.get(class_name) %}
+
+        <tr>
+            <td>
+                <span class="risk-badge {{ risk_badges[class_name] }}">
+                    {{ risk_labels[class_name] }}
+                </span>
+            </td>
+
+            {% if report_item %}
+                <td>{{ "%.2f"|format(report_item['precision'] * 100) }}%</td>
+                <td>{{ "%.2f"|format(report_item['recall'] * 100) }}%</td>
+                <td>{{ "%.2f"|format(report_item['f1-score'] * 100) }}%</td>
+                <td>{{ report_item['support'] }}</td>
+            {% else %}
+                <td>0%</td>
+                <td>0%</td>
+                <td>0%</td>
+                <td>0</td>
+            {% endif %}
+        </tr>
+
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- INTERPRETATION -->
+<div class="card notice">
+    <h3>Interpretasaun Métrika</h3>
+    <ul>
+        <li><b>Akurásia:</b> total predisaun ne'ebe loos husi dadus testing hotu.</li>
+        <li><b>Precision:</b> hatudu nivel loos bainhira modelu fó predisaun ba klase ida.</li>
+        <li><b>Recall:</b> hatudu kapasitasaun modelu atu kaptura dadus real husi klase ida.</li>
+        <li><b>F1-Score:</b> kombinasaun entre precision no recall.</li>
+        <li><b>Best CV Score:</b> média F1 Macro husi fold validasaun ne'ebe modelu hetan iha GridSearchCV.</li>
+        <li><b>Majority Voting:</b> predisaun final Random Forest foti husi klase ne'ebe hetan votu barak liu husi decision tree hotu.</li>
+    </ul>
+</div>
+
+{% endif %}
+{% endblock %}

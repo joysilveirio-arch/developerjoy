@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Painel - Maternal Risk AI{% endblock %}
+
+{% block page_title %}Painel Monitorizasaun Risku Inan Isin-rua{% endblock %}
+{% block subtitle %}Rezumu dadus no estatístika pasiente{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon" style="background: #e3f2fd; color: #1565c0;">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.total }}</h3>
+            <p>Total Pasiente</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background: #e8f5e9; color: #2e7d32;">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.low }}</h3>
+            <p>Risku Baxu</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background: #fff3e0; color: #ef6c00;">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.mid }}</h3>
+            <p>Risku Médiu</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background: #ffebee; color: #c62828;">
+            <i class="fas fa-bell"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.high }}</h3>
+            <p>Risku Aas</p>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="charts-row">
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-chart-pie"></i>
+            <h3>Distribuisaun Risku</h3>
+        </div>
+        <div class="card-body">
+            {% if stats.total > 0 %}
+            <div style="position: relative; width: 100%; max-width: 500px; height: 300px; margin: 0 auto;">
+                <canvas id="riskDistributionChart"></canvas>
+            </div>
+            {% else %}
+            <p class="text-center">Dadus seidauk iha atu hatudu</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-robot"></i>
+            <h3>Estadu Modelu AI</h3>
+        </div>
+        <div class="card-body">
+            <div class="model-status">
+                {% if model_loaded %}
+                <div class="status-badge success">
+                    <i class="fas fa-check-circle"></i> Modelu Prontu atu Uza
+                </div>
+                <div class="model-info">
+                    <p><i class="fas fa-microchip"></i> Algoritmu: Random Forest Classifier</p>
+                    <p><i class="fas fa-chart-line"></i> Fitur: 6 parámetru saúde</p>
+                    <p><i class="fas fa-tag"></i> Alvu: 3 nivel risku</p>
+                </div>
+                {% else %}
+                <div class="status-badge warning">
+                    <i class="fas fa-exclamation-triangle"></i> Modelu Seidauk Disponivel
+                </div>
+                <p class="model-warning">Favór upload dataset no halo treinamentu modelu uluk liuhusi menu Upload Dataset.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions">
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-rocket"></i>
+            <h3>Asaun Lalais</h3>
+        </div>
+        <div class="card-body">
+            <div class="action-buttons">
+                <a href="{{ url_for('predict') }}" class="btn-action primary">
+                    <i class="fas fa-stethoscope"></i> Predisaun Risku Foun
+                </a>
+                <a href="{{ url_for('upload') }}" class="btn-action secondary">
+                    <i class="fas fa-upload"></i> Upload Dataset
+                </a>
+                <a href="{{ url_for('accuracy') }}" class="btn-action secondary">
+                    <i class="fas fa-chart-simple"></i> Haree Akurásia
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Notice -->
+<div class="card notice">
+    <div class="card-body">
+        <div class="notice-content">
+            <i class="fas fa-heartbeat"></i>
+            <div>
+                <strong>Nota Importante:</strong> Sistema ida-ne’e uza algoritmu Random Forest atu ajuda profisionál saúde sira iha klasifikasaun risku isin-rua. Rezultadu predisaun la substitui diagnóziku hosi doutór/parteira. Sempre halo konsultasaun ho profisionál saúde.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Dadus hosi Flask/Jinja haketak hosi JavaScript atu VS Code la konsidera hanesan error -->
+<script id="riskDataJson" type="application/json">
+{{ risk_distribution | default('[]') | safe }}
+</script>
+
+<script>
+    const riskDataElement = document.getElementById('riskDataJson');
+    const chartElement = document.getElementById('riskDistributionChart');
+
+    let riskData = [];
+
+    try {
+        riskData = JSON.parse(riskDataElement.textContent.trim());
+    } catch (error) {
+        riskData = [];
+        console.error('La konsege lee dadus distribuisaun risku:', error);
+    }
+
+    if (chartElement && Array.isArray(riskData) && riskData.length > 0) {
+        const labels = riskData.map(item => item.risk);
+        const values = riskData.map(item => Number(item.count));
+        const colors = riskData.map(item => item.color);
+
+        new Chart(chartElement, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: colors,
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const value = context.raw;
+                                const percent = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                return `${context.label}: ${value} pasiente (${percent}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

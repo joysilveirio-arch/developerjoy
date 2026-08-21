@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Predisaun Risku - Maternal Risk AI{% endblock %}
+
+{% block page_title %}Predisaun Risku Inan Isin-rua{% endblock %}
+{% block subtitle %}Hatama dadus inan isin-rua atu halo klasifikasaun risku{% endblock %}
+
+{% block content %}
+{% if not model_loaded %}
+<div class="card">
+    <div class="card-body">
+        <div class="alert warning">
+            <i class="fas fa-exclamation-triangle"></i>
+            Modelu seidauk disponivel. Favór upload dataset no halo treinamentu modelu uluk.
+        </div>
+        <a href="{{ url_for('upload') }}" class="btn-primary">Upload Dataset</a>
+    </div>
+</div>
+{% else %}
+
+<div class="predict-grid">
+    <!-- Form Predisaun -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-edit"></i>
+            <h3>Input Dadus Inan Isin-rua</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('predict') }}" id="predictForm">
+                <div class="form-group">
+                    <label><i class="fas fa-calendar-alt"></i> Idade (tinan)</label>
+                    <input type="number" name="age" id="age" required min="12" max="55" step="1" placeholder="Ezemplu: 28">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-heartbeat"></i> Presaun Sistolik (mmHg)</label>
+                        <input type="number" name="systolic_bp" id="systolic_bp" required min="60" max="200" step="1" placeholder="Ezemplu: 120">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-tachometer-alt"></i> Presaun Diastolik (mmHg)</label>
+                        <input type="number" name="diastolic_bp" id="diastolic_bp" required min="40" max="130" step="1" placeholder="Ezemplu: 80">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-tint"></i> Açúcar iha Raan (mmol/L)</label>
+                    <input type="number" name="bs" id="bs" required min="0" max="30" step="0.1" placeholder="Ezemplu: 6.9">
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-thermometer-half"></i> Temperatura Isin (°F)</label>
+                    <input type="number" name="body_temp" id="body_temp" required min="90" max="110" step="0.1" placeholder="Ezemplu: 97.7">
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-heart"></i> Batimentu Fuan (bpm)</label>
+                    <input type="number" name="heart_rate" id="heart_rate" required min="40" max="180" step="1" placeholder="Ezemplu: 75">
+                </div>
+
+                <button type="submit" class="btn-predict">
+                    <i class="fas fa-chart-line"></i> Analiza Risku
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rezultadu Predisaun -->
+    {% if prediction_result %}
+    <div class="card result-card">
+        <div class="card-header">
+            <i class="fas fa-clipboard-list"></i>
+            <h3>Rezultadu Analiza</h3>
+        </div>
+        <div class="card-body">
+            <div class="risk-badge-large {{ risk_level|lower|replace(' ', '-') }}">
+                <i class="{{ recommendation.icon }}"></i>
+                <div>
+                    <span class="risk-label">{{ risk_level }}</span>
+                    <span class="confidence">Konfiansa: {{ recommendation.confidence }}</span>
+                </div>
+            </div>
+
+            <div class="probability-section">
+                <h4>Probabilidade Risku</h4>
+                <div class="probability-bars">
+                    <div class="prob-item">
+                        <span class="prob-label low">Risku Baxu</span>
+                        <div class="prob-bar">
+                            <div class="prob-fill low" id="probFillLow"></div>
+                        </div>
+                        <span class="prob-value" id="probValueLow">{{ prob_low|default(0) }}%</span>
+                    </div>
+                    <div class="prob-item">
+                        <span class="prob-label mid">Risku Médiu</span>
+                        <div class="prob-bar">
+                            <div class="prob-fill mid" id="probFillMid"></div>
+                        </div>
+                        <span class="prob-value" id="probValueMid">{{ prob_mid|default(0) }}%</span>
+                    </div>
+                    <div class="prob-item">
+                        <span class="prob-label high">Risku Aas</span>
+                        <div class="prob-bar">
+                            <div class="prob-fill high" id="probFillHigh"></div>
+                        </div>
+                        <span class="prob-value" id="probValueHigh">{{ prob_high|default(0) }}%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="recommendation-section">
+                <h4><i class="fas fa-stethoscope"></i> Rekomendasaun ba Asaun Tuir Mai</h4>
+                <div class="recommendation-box">
+                    <p class="recommendation-action">{{ recommendation.action }}</p>
+                    <p class="recommendation-detail">{{ recommendation.detail }}</p>
+                    <p class="recommendation-urgency"><strong>Nivel Urjénsia:</strong> {{ recommendation.urgency }}</p>
+                </div>
+            </div>
+
+            {% if recommendation.risk_factors %}
+            <div class="risk-factors">
+                <h4><i class="fas fa-exclamation-triangle"></i> Fator Risku Dominante</h4>
+                <ul>
+                    {% for factor in recommendation.risk_factors %}
+                    <li>{{ factor }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <div class="input-summary">
+                <h4><i class="fas fa-chart-simple"></i> Rezumu Input</h4>
+                <table class="summary-table">
+                    <tr><td>Idade</td><td><strong>{{ input_data.Age }} tinan</strong></td></tr>
+                    <tr><td>Presaun Raan</td><td><strong>{{ input_data.SystolicBP }}/{{ input_data.DiastolicBP }} mmHg</strong></td></tr>
+                    <tr><td>Açúcar iha Raan</td><td><strong>{{ input_data.BS }} mmol/L</strong></td></tr>
+                    <tr><td>Temperatura Isin</td><td><strong>{{ input_data.BodyTemp }} °F</strong></td></tr>
+                    <tr><td>Batimentu Fuan</td><td><strong>{{ input_data.HeartRate }} bpm</strong></td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% elif error %}
+    <div class="card">
+        <div class="card-body">
+            <div class="alert error">{{ error }}</div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card notice">
+    <div class="card-body">
+        <div class="notice-content">
+            <i class="fas fa-info-circle"></i>
+            <div>
+                <strong>Interpretasaun Rezultadu:</strong> Sistema ida-ne’e uza algoritmu Random Forest ne’ebé hetan treinamentu ho dataset saúde maternal. Input açúcar iha raan uza unidade mmol/L no temperatura isin uza Fahrenheit (°F), tuir estrutura dataset. Predisaun bazeia ba padraun hosi dadus istóriku. Favór halo konsultasaun ho profisionál saúde ba desizaun klinika.
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/predict.js') }}"></script>
+
+{% if prediction_result %}
+<script>
+    const probFillLow = document.getElementById("probFillLow");
+    const probFillMid = document.getElementById("probFillMid");
+    const probFillHigh = document.getElementById("probFillHigh");
+
+    const probValueLow = document.getElementById("probValueLow");
+    const probValueMid = document.getElementById("probValueMid");
+    const probValueHigh = document.getElementById("probValueHigh");
+
+    if (probFillLow) probFillLow.style.width = low + "%";
+    if (probFillMid) probFillMid.style.width = mid + "%";
+    if (probFillHigh) probFillHigh.style.width = high + "%";
+
+    if (probValueLow) probValueLow.textContent = low.toFixed(1) + "%";
+    if (probValueMid) probValueMid.textContent = mid.toFixed(1) + "%";
+    if (probValueHigh) probValueHigh.textContent = high.toFixed(1) + "%";
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,630 @@
+{% extends "base.html" %}
+
+{% block title %}Statistics - Maternal Risk AI{% endblock %}
+
+{% block page_title %}Dataset Statistics & Analysis{% endblock %}
+{% block subtitle %}Analiza estatístika dadus inan isin-rua{% endblock %}
+
+{% block content %}
+{% if not data_available %}
+<div class="card">
+    <div class="card-body">
+        <div class="alert warning">
+            <i class="fas fa-exclamation-triangle"></i>
+            Dataset seidauk disponivel. Favór upload dataset uluk.
+        </div>
+        <a href="{{ url_for('upload') }}" class="btn-primary">Upload Dataset</a>
+    </div>
+</div>
+{% else %}
+
+{% set risk_stats_safe = risk_stats|default({}) %}
+{% set stats_numeric_safe = stats_numeric|default({}) %}
+{% set total_ns = namespace(value=0) %}
+{% for risk_name, risk_item in risk_stats_safe.items() %}
+    {% set total_ns.value = total_ns.value + (risk_item.get('count', 0)|int) %}
+{% endfor %}
+
+{% set avg_age = stats_numeric_safe.get('Age', {}).get('mean', 0) %}
+{% set avg_bs = stats_numeric_safe.get('BS', {}).get('mean', 0) %}
+{% set avg_systolic = stats_numeric_safe.get('SystolicBP', {}).get('mean', 0) %}
+{% set avg_temp = stats_numeric_safe.get('BodyTemp', {}).get('mean', 0) %}
+{% set avg_hr = stats_numeric_safe.get('HeartRate', {}).get('mean', 0) %}
+
+<style>
+    .stats-page-wrapper {
+        background: linear-gradient(135deg, #6e5bd6 0%, #7866dc 48%, #7c55b8 100%);
+        border-radius: 18px;
+        padding: 22px;
+        box-shadow: 0 12px 28px rgba(80, 67, 150, 0.20);
+    }
+
+    .stats-title-card {
+        background: #ffffff;
+        border-radius: 13px;
+        padding: 18px 22px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .stats-title-card h3 {
+        margin: 0;
+        color: #152238;
+        font-size: 24px;
+        font-weight: 800;
+    }
+
+    .stats-time {
+        color: #6b7280;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .stats-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 22px;
+    }
+
+    .stats-summary-card {
+        background: #ffffff;
+        border-radius: 13px;
+        padding: 20px 18px;
+        min-height: 132px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.10);
+    }
+
+    .stats-summary-label {
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 20px;
+    }
+
+    .stats-summary-value {
+        color: #111827;
+        font-size: 32px;
+        line-height: 1;
+        font-weight: 900;
+    }
+
+    .stats-summary-unit {
+        margin-top: 9px;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .stats-summary-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: #eef2ff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #2563eb;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+
+    .stats-chart-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 22px;
+    }
+
+    .stats-chart-card,
+    .stats-table-card,
+    .stats-risk-card {
+        background: #ffffff;
+        border-radius: 13px;
+        padding: 18px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.10);
+    }
+
+    .stats-card-title {
+        margin: 0 0 14px;
+        color: #111827;
+        font-size: 18px;
+        font-weight: 900;
+        padding-bottom: 10px;
+        border-bottom: 3px solid #2563eb;
+        display: inline-block;
+    }
+
+    .stats-chart-canvas {
+        width: 100%;
+        height: 260px;
+        display: block;
+    }
+
+    .stats-risk-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 22px;
+    }
+
+    .stats-risk-box {
+        border-radius: 14px;
+        padding: 18px;
+        background: #ffffff;
+        border-left: 6px solid #d1d5db;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.10);
+    }
+
+    .stats-risk-box.low-risk {
+        border-left-color: #22c55e;
+    }
+
+    .stats-risk-box.mid-risk {
+        border-left-color: #f59e0b;
+    }
+
+    .stats-risk-box.high-risk {
+        border-left-color: #ef4444;
+    }
+
+    .stats-risk-name {
+        margin: 0 0 10px;
+        color: #111827;
+        font-size: 17px;
+        font-weight: 900;
+    }
+
+    .stats-risk-count {
+        color: #111827;
+        font-size: 30px;
+        font-weight: 900;
+        line-height: 1;
+    }
+
+    .stats-risk-percent {
+        margin-top: 6px;
+        color: #6b7280;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .stats-risk-detail {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #e5e7eb;
+        color: #4b5563;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.7;
+    }
+
+    .stats-risk-detail p {
+        margin: 5px 0;
+    }
+
+    .stats-table-wrap {
+        overflow-x: auto;
+    }
+
+    .stats-table-modern {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 760px;
+    }
+
+    .stats-table-modern thead th {
+        background: #f5f7fb;
+        color: #1f2937;
+        text-align: left;
+        padding: 14px 12px;
+        font-size: 14px;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    .stats-table-modern tbody td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #e9edf3;
+        color: #111827;
+        font-size: 14px;
+        vertical-align: middle;
+    }
+
+    .stats-table-modern tbody tr:nth-child(even) {
+        background: #f8fafc;
+    }
+
+    .stats-note {
+        background: rgba(255, 255, 255, 0.92);
+        border-radius: 13px;
+        padding: 15px 18px;
+        color: #334155;
+        font-weight: 600;
+        line-height: 1.6;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+    }
+
+    @media screen and (max-width: 1100px) {
+        .stats-summary-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .stats-chart-grid,
+        .stats-risk-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media screen and (max-width: 768px) {
+        .stats-page-wrapper {
+            padding: 14px;
+        }
+
+        .stats-title-card {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .stats-summary-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="stats-page-wrapper">
+    <div class="stats-title-card">
+        <h3>Dataset Statistics &amp; Analysis</h3>
+        <div class="stats-time">
+            {{ statistics_generated_at|default('') }}
+        </div>
+    </div>
+
+    {% if error %}
+    <div class="stats-note" style="margin-bottom: 18px; color: #b91c1c;">
+        <i class="fas fa-exclamation-triangle"></i>
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="stats-summary-grid">
+        <div class="stats-summary-card">
+            <div>
+                <div class="stats-summary-label">Total Records</div>
+                <div class="stats-summary-value">{{ total_records|default(total_ns.value) }}</div>
+                <div class="stats-summary-unit">pasiente</div>
+            </div>
+            <div class="stats-summary-icon"><i class="fas fa-users"></i></div>
+        </div>
+
+        <div class="stats-summary-card">
+            <div>
+                <div class="stats-summary-label">Average Age</div>
+                <div class="stats-summary-value">{{ avg_age }}</div>
+                <div class="stats-summary-unit">tinan</div>
+            </div>
+            <div class="stats-summary-icon"><i class="fas fa-calendar-alt"></i></div>
+        </div>
+
+        <div class="stats-summary-card">
+            <div>
+                <div class="stats-summary-label">Average Blood Sugar</div>
+                <div class="stats-summary-value">{{ avg_bs }}</div>
+                <div class="stats-summary-unit">mmol/L</div>
+            </div>
+            <div class="stats-summary-icon"><i class="fas fa-tint"></i></div>
+        </div>
+
+        <div class="stats-summary-card">
+            <div>
+                <div class="stats-summary-label">Average Systolic BP</div>
+                <div class="stats-summary-value">{{ avg_systolic }}</div>
+                <div class="stats-summary-unit">mmHg</div>
+            </div>
+            <div class="stats-summary-icon"><i class="fas fa-heartbeat"></i></div>
+        </div>
+
+        <div class="stats-summary-card">
+            <div>
+                <div class="stats-summary-label">Average Body Temp</div>
+                <div class="stats-summary-value">{{ avg_temp }}</div>
+                <div class="stats-summary-unit">°F</div>
+            </div>
+            <div class="stats-summary-icon"><i class="fas fa-thermometer-half"></i></div>
+        </div>
+
+        <div class="stats-summary-card">
+            <div>
+                <div class="stats-summary-label">Average Heart Rate</div>
+                <div class="stats-summary-value">{{ avg_hr }}</div>
+                <div class="stats-summary-unit">bpm</div>
+            </div>
+            <div class="stats-summary-icon"><i class="fas fa-heart"></i></div>
+        </div>
+    </div>
+
+    <div class="stats-chart-grid">
+        <div class="stats-chart-card">
+            <h4 class="stats-card-title">Risk Level Distribution</h4>
+            <canvas id="riskDistributionChart" class="stats-chart-canvas"></canvas>
+        </div>
+
+        <div class="stats-chart-card">
+            <h4 class="stats-card-title">Age Distribution</h4>
+            <canvas id="ageDistributionChart" class="stats-chart-canvas"></canvas>
+        </div>
+    </div>
+
+    <div class="stats-chart-grid">
+        <div class="stats-chart-card">
+            <h4 class="stats-card-title">Systolic Blood Pressure Distribution</h4>
+            <canvas id="bpDistributionChart" class="stats-chart-canvas"></canvas>
+        </div>
+
+        <div class="stats-risk-card">
+            <h4 class="stats-card-title">Summary by Risk Level</h4>
+            <div class="stats-table-wrap">
+                <table class="stats-table-modern">
+                    <thead>
+                        <tr>
+                            <th>Risk Level</th>
+                            <th>Total</th>
+                            <th>Percentage</th>
+                            <th>Avg Age</th>
+                            <th>Avg Systolic BP</th>
+                            <th>Avg Blood Sugar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for risk_name, risk_item in risk_stats_safe.items() %}
+                        <tr>
+                            <td><strong>{{ risk_name }}</strong></td>
+                            <td>{{ risk_item.get('count', 0) }}</td>
+                            <td>{{ risk_item.get('percentage', 0) }}%</td>
+                            <td>{{ risk_item.get('avg_age', 0) }}</td>
+                            <td>{{ risk_item.get('avg_bp_systolic', 0) }}</td>
+                            <td>{{ risk_item.get('avg_bs', 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-risk-grid">
+        {% for risk_name, risk_item in risk_stats_safe.items() %}
+        <div class="stats-risk-box {{ risk_name|lower|replace(' ', '-') }}">
+            <h4 class="stats-risk-name">{{ risk_name }}</h4>
+            <div class="stats-risk-count">{{ risk_item.get('count', 0) }}</div>
+            <div class="stats-risk-percent">{{ risk_item.get('percentage', 0) }}% hosi total dadus</div>
+            <div class="stats-risk-detail">
+                <p><i class="fas fa-calendar"></i> Média idade: {{ risk_item.get('avg_age', 0) }} tinan</p>
+                <p><i class="fas fa-heartbeat"></i> Média presaun sistolik: {{ risk_item.get('avg_bp_systolic', 0) }} mmHg</p>
+                <p><i class="fas fa-tint"></i> Média açúcar iha raan: {{ risk_item.get('avg_bs', 0) }} mmol/L</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="stats-table-card">
+        <h4 class="stats-card-title">Descriptive Statistics</h4>
+        <div class="stats-table-wrap">
+            <table class="stats-table-modern">
+                <thead>
+                    <tr>
+                        <th>Parameter</th>
+                        <th>Mean</th>
+                        <th>Median</th>
+                        <th>Standard Deviation</th>
+                        <th>Minimum</th>
+                        <th>Maximum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for param, stat_item in stats_numeric_safe.items() %}
+                    <tr>
+                        <td><strong>{{ param }}</strong></td>
+                        <td>{{ stat_item.get('mean', 0) }}</td>
+                        <td>{{ stat_item.get('median', 0) }}</td>
+                        <td>{{ stat_item.get('std', 0) }}</td>
+                        <td>{{ stat_item.get('min', 0) }}</td>
+                        <td>{{ stat_item.get('max', 0) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="stats-note" style="margin-top: 18px;">
+        <i class="fas fa-lightbulb"></i>
+        Estatístika ne’e ajuda atu haree distribuisaun dadus, média parámetru saúde, no komparasaun nivel risku isin-rua iha dataset.
+    </div>
+</div>
+
+<script id="chart-data-json" type="application/json">{{ chart_data|default('{}')|safe }}</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const chartDataElement = document.getElementById('chart-data-json');
+    let chartData = {};
+
+    try {
+        chartData = JSON.parse((chartDataElement && chartDataElement.textContent) || '{}');
+    } catch (error) {
+        chartData = {};
+    }
+
+    function normalizeObjectToArray(obj, labelName, valueName) {
+        if (!obj) return [];
+        if (Array.isArray(obj)) return obj;
+
+        return Object.keys(obj).map(function (key) {
+            const item = {};
+            item[labelName] = key;
+            item[valueName] = obj[key];
+            return item;
+        });
+    }
+
+    function drawBarChart(canvasId, rawData, options) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+
+        const parent = canvas.parentElement;
+        const width = parent.clientWidth - 10;
+        const height = 260;
+        const dpr = window.devicePixelRatio || 1;
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+
+        const data = rawData || [];
+        const labelKey = options.labelKey;
+        const valueKey = options.valueKey;
+        const barColor = options.barColor || '#2563eb';
+        const maxItems = options.maxItems || 12;
+        const sliced = data.slice(0, maxItems);
+
+        if (!sliced.length) {
+            ctx.fillStyle = '#64748b';
+            ctx.font = '600 14px Arial';
+            ctx.fillText('Dadus grafik seidauk disponivel', 20, 40);
+            return;
+        }
+
+        const values = sliced.map(function (item) {
+            return Number(item[valueKey]) || 0;
+        });
+        const maxValue = Math.max.apply(null, values.concat([1]));
+
+        const paddingLeft = 38;
+        const paddingRight = 18;
+        const paddingTop = 24;
+        const paddingBottom = 46;
+        const chartWidth = width - paddingLeft - paddingRight;
+        const chartHeight = height - paddingTop - paddingBottom;
+        const gap = 10;
+        const barWidth = Math.max(12, (chartWidth - gap * (sliced.length - 1)) / sliced.length);
+
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(paddingLeft, paddingTop);
+        ctx.lineTo(paddingLeft, paddingTop + chartHeight);
+        ctx.lineTo(paddingLeft + chartWidth, paddingTop + chartHeight);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 11px Arial';
+        ctx.textAlign = 'right';
+        ctx.fillText(String(Math.round(maxValue)), paddingLeft - 8, paddingTop + 5);
+        ctx.fillText('0', paddingLeft - 8, paddingTop + chartHeight + 4);
+
+        sliced.forEach(function (item, index) {
+            const value = Number(item[valueKey]) || 0;
+            const barHeight = (value / maxValue) * chartHeight;
+            const x = paddingLeft + index * (barWidth + gap);
+            const y = paddingTop + chartHeight - barHeight;
+
+            ctx.fillStyle = barColor;
+            ctx.beginPath();
+            ctx.roundRect(x, y, barWidth, barHeight, 5);
+            ctx.fill();
+
+            ctx.fillStyle = '#111827';
+            ctx.font = '700 11px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(value), x + barWidth / 2, y - 6);
+
+            let label = String(item[labelKey]);
+            if (label.length > 10) label = label.slice(0, 10) + '…';
+
+            ctx.save();
+            ctx.translate(x + barWidth / 2, paddingTop + chartHeight + 18);
+            ctx.rotate(-0.35);
+            ctx.fillStyle = '#475569';
+            ctx.font = '600 10px Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(label, 0, 0);
+            ctx.restore();
+        });
+    }
+
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            this.moveTo(x + radius, y);
+            this.arcTo(x + w, y, x + w, y + h, radius);
+            this.arcTo(x + w, y + h, x, y + h, radius);
+            this.arcTo(x, y + h, x, y, radius);
+            this.arcTo(x, y, x + w, y, radius);
+            this.closePath();
+            return this;
+        };
+    }
+
+    function renderCharts() {
+        const riskDistribution = normalizeObjectToArray(
+            chartData.risk_distribution,
+            'risk',
+            'count'
+        );
+
+        const ageDistribution = normalizeObjectToArray(
+            chartData.age_distribution,
+            'age',
+            'count'
+        );
+
+        const bpDistribution = normalizeObjectToArray(
+            chartData.bp_distribution,
+            'bp',
+            'count'
+        );
+
+        drawBarChart('riskDistributionChart', riskDistribution, {
+            labelKey: 'risk',
+            valueKey: 'count',
+            barColor: '#2563eb',
+            maxItems: 6
+        });
+
+        drawBarChart('ageDistributionChart', ageDistribution, {
+            labelKey: 'age',
+            valueKey: 'count',
+            barColor: '#f59e0b',
+            maxItems: 12
+        });
+
+        drawBarChart('bpDistributionChart', bpDistribution, {
+            labelKey: 'bp',
+            valueKey: 'count',
+            barColor: '#22c55e',
+            maxItems: 12
+        });
+    }
+
+    renderCharts();
+    window.addEventListener('resize', renderCharts);
+});
+</script>
+
+{% endif %}
+{% endblock %}

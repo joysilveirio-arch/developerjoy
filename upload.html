@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Dataset - Maternal Risk AI{% endblock %}
+
+{% block page_title %}Upload Dataset & Treinamentu Modelu{% endblock %}
+{% block subtitle %}Upload file CSV no halo treinamentu modelu Random Forest{% endblock %}
+
+{% block content %}
+<style>
+    .result-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+        margin-bottom: 18px;
+    }
+
+    .result-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px;
+    }
+
+    .result-card .label {
+        display: block;
+        font-size: 13px;
+        color: #64748b;
+        margin-bottom: 6px;
+    }
+
+    .result-card .value {
+        display: block;
+        font-size: 24px;
+        font-weight: 700;
+        color: #12324a;
+    }
+
+    .metric-card .value {
+        color: #1769c2;
+    }
+
+    .dataset-summary {
+        margin-top: 18px;
+        padding: 16px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+    }
+
+    .dataset-summary h4 {
+        margin-top: 0;
+        margin-bottom: 12px;
+        color: #12324a;
+    }
+
+    .risk-counts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .risk-item {
+        padding: 12px;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+    }
+
+    .risk-item strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .column-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .column-badge {
+        display: inline-block;
+        padding: 6px 10px;
+        background: #e8f1ff;
+        color: #174ea6;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .training-output {
+        margin-top: 16px;
+        background: #0f172a;
+        color: #e5e7eb;
+        border-radius: 12px;
+        padding: 14px;
+        overflow-x: auto;
+    }
+
+    .training-output pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .training-output.error {
+        background: #3b0a0a;
+        color: #ffe4e6;
+    }
+
+    .btn-train {
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .form-actions-inline {
+        margin-top: 16px;
+    }
+</style>
+
+<div class="upload-container">
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <h3>Upload Dataset CSV</h3>
+        </div>
+
+        <div class="card-body">
+
+            {% if success %}
+            <div class="alert success">
+                <i class="fas fa-check-circle"></i>
+                Dataset upload ho susesu!
+            </div>
+            {% endif %}
+
+            {% if training_success %}
+            <div class="alert success">
+                <i class="fas fa-check-circle"></i>
+                Treinamentu modelu ho susesu! Modelu prontu atu uza ba predisaun.
+            </div>
+            {% endif %}
+
+            {% if training_error %}
+            <div class="alert error">
+                <i class="fas fa-exclamation-circle"></i>
+                Treinamentu modelu falla!
+            </div>
+            {% endif %}
+
+            {% if error %}
+            <div class="alert error">
+                <i class="fas fa-exclamation-circle"></i>
+                {{ error }}
+            </div>
+            {% endif %}
+
+            {% if dataset_summary %}
+            <div class="dataset-summary">
+                <h4><i class="fas fa-table"></i> Rezumu Dataset</h4>
+
+                <div class="result-grid">
+                    <div class="result-card">
+                        <span class="label">Total Dadus</span>
+                        <span class="value">{{ dataset_summary.rows }}</span>
+                    </div>
+
+                    <div class="result-card">
+                        <span class="label">Total Koluna</span>
+                        <span class="value">{{ dataset_summary.columns }}</span>
+                    </div>
+
+                    <div class="result-card">
+                        <span class="label">Dadus Invalidu Hamos</span>
+                        <span class="value">{{ dataset_summary.dropped_rows }}</span>
+                    </div>
+                </div>
+
+                <div class="risk-counts">
+                    <div class="risk-item">
+                        <strong>Low Risk</strong>
+                        <span>{{ dataset_summary.risk_counts["Low Risk"] }} dadus</span>
+                    </div>
+
+                    <div class="risk-item">
+                        <strong>Mid Risk</strong>
+                        <span>{{ dataset_summary.risk_counts["Mid Risk"] }} dadus</span>
+                    </div>
+
+                    <div class="risk-item">
+                        <strong>High Risk</strong>
+                        <span>{{ dataset_summary.risk_counts["High Risk"] }} dadus</span>
+                    </div>
+                </div>
+
+                {% if dataset_summary.column_names %}
+                <p style="margin-top: 16px; margin-bottom: 6px;">
+                    <strong>Koluna ne'ebe uza iha sistema:</strong>
+                </p>
+
+                <div class="column-list">
+                    {% for col in dataset_summary.column_names %}
+                    <span class="column-badge">{{ col }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if metrics %}
+            <div class="dataset-summary">
+                <h4><i class="fas fa-chart-line"></i> Rezultadu Treinamentu Random Forest</h4>
+
+                <div class="result-grid">
+                    <div class="result-card metric-card">
+                        <span class="label">Akurasi</span>
+                        <span class="value">{{ metrics.accuracy_percent }}%</span>
+                    </div>
+
+                    <div class="result-card metric-card">
+                        <span class="label">Precision</span>
+                        <span class="value">{{ metrics.precision_percent }}%</span>
+                    </div>
+
+                    <div class="result-card metric-card">
+                        <span class="label">Recall</span>
+                        <span class="value">{{ metrics.recall_percent }}%</span>
+                    </div>
+
+                    <div class="result-card metric-card">
+                        <span class="label">F1-score</span>
+                        <span class="value">{{ metrics.f1_percent }}%</span>
+                    </div>
+                </div>
+
+                <div class="result-grid">
+                    <div class="result-card">
+                        <span class="label">Data Training</span>
+                        <span class="value">{{ metrics.train_rows }}</span>
+                    </div>
+
+                    <div class="result-card">
+                        <span class="label">Data Testing</span>
+                        <span class="value">{{ metrics.test_rows }}</span>
+                    </div>
+
+                    <div class="result-card">
+                        <span class="label">Total Data</span>
+                        <span class="value">{{ metrics.total_rows }}</span>
+                    </div>
+                </div>
+
+                {% if metrics.trained_at %}
+                <p class="small-text">
+                    Treinamentu ikus halo iha: <strong>{{ metrics.trained_at }}</strong>
+                </p>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if training_output %}
+            <div class="training-output {% if training_error %}error{% endif %}">
+                <pre>{{ training_output }}</pre>
+            </div>
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data" action="{{ url_for('upload') }}">
+                <div class="upload-area" id="uploadArea">
+                    <i class="fas fa-file-csv"></i>
+                    <p>Dada no tau file CSV iha-ne'e</p>
+                    <p class="small">ka</p>
+
+                    <button type="button" class="btn-browse" onclick="document.getElementById('fileInput').click()">
+                        Hili File
+                    </button>
+
+                    <input type="file" name="file" id="fileInput" accept=".csv" style="display:none" required>
+                    <p class="file-info" id="fileInfo"></p>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-upload"></i> Upload Dataset no Train Modelu
+                    </button>
+                </div>
+            </form>
+
+            <div class="dataset-info">
+                <h4><i class="fas fa-info-circle"></i> Formatu Dataset ne'ebe Presiza</h4>
+                <p>Dataset tenke iha formatu CSV ho koluna sira:</p>
+
+                <div class="code-block">
+                    Age,SystolicBP,DiastolicBP,BS,BodyTemp,HeartRate,RiskLevel
+                </div>
+
+                <p><strong>Deskrisaun Koluna:</strong></p>
+                <ul>
+                    <li><strong>Age</strong> - Idade inan (tinan)</li>
+                    <li><strong>SystolicBP</strong> - Presaun raan sistolik (mmHg)</li>
+                    <li><strong>DiastolicBP</strong> - Presaun raan diastolik (mmHg)</li>
+                    <li><strong>BS</strong> - Nivel acucar iha raan (mmol/L)</li>
+                    <li><strong>BodyTemp</strong> - Temperatura isin (°F)</li>
+                    <li><strong>HeartRate</strong> - Batimentu fuan (bpm)</li>
+                    <li><strong>RiskLevel</strong> - Label risku (Low Risk/Mid Risk/High Risk)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    {% if dataset_exists %}
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-play-circle"></i>
+            <h3>Treinamentu Ulang Modelu</h3>
+        </div>
+
+        <div class="card-body">
+            <p>Dataset iha ona. Klik tombol iha okos atu halo treinamentu ulang Random Forest husi dataset ikus ne'ebe upload ona.</p>
+
+            <form method="POST" action="{{ url_for('train') }}" class="form-actions-inline">
+                <button type="submit" class="btn-train">
+                    <i class="fas fa-play-circle"></i> Hahu Treinamentu Modelu
+                </button>
+            </form>
+
+            <p class="small-text">
+                Prosesu ne'e sei halo validasaun dataset, preprocessing, training modelu, avaliasaun, no salva file modelu.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not dataset_exists %}
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-chart-line"></i>
+            <h3>Treinamentu Modelu</h3>
+        </div>
+
+        <div class="card-body">
+            <p>Upload dataset CSV uluk. Depois sistema sei halo treinamentu modelu Random Forest otomatis.</p>
+            <p class="small-text">
+                Se dataset seidauk iha, treinamentu modelu labele hala'o.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+
+        const files = e.dataTransfer.files;
+
+        if (files.length > 0) {
+            fileInput.files = files;
+            fileInfo.textContent = `File hili ona: ${files[0].name}`;
+        }
+    });
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length > 0) {
+            fileInfo.textContent = `File hili ona: ${fileInput.files[0].name}`;
+        }
+    });
+</script>
+{% endblock %}
